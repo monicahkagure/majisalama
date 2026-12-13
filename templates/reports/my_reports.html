@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">My reports</h1>
+  <a class="btn btn-primary" href="{% url 'reports:create' %}">New report</a>
+</div>
+<div class="list-group mb-3">
+  {% for report in page_obj %}
+  <div class="list-group-item">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <a class="fw-semibold" href="{% url 'reports:my_report' report.pk %}">{{ report.tracking_code }}</a>
+        <div class="small text-muted">{{ report.get_source_type_display }} · {{ report.location_label }} · {{ report.created_at|date:"j M Y" }}</div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        {% include "partials/status_badge.html" with status=report.status label=report.get_status_display %}
+        {% if report.is_editable_by_owner %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:edit' report.pk %}">Edit</a>
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'reports:delete' report.pk %}">Delete</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}<div class="list-group-item text-muted">You have not submitted any reports while signed in.</div>{% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+<p class="small text-muted">You can edit or delete a report only while it is in Submitted status.</p>
+{% endblock %}

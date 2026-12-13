@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1 class="h3 mb-3">{{ title }}</h1>
+    <form method="post" enctype="multipart/form-data" class="card card-body">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+      {% if formset %}
+      <h2 class="h5 mt-3">Answer choices</h2>
+      <p class="small text-muted">Mark exactly one choice as correct. Tick Delete to remove a choice.</p>
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+      {% for choice_form in formset %}
+      <div class="row g-2 align-items-center mb-2">
+        {% for hidden in choice_form.hidden_fields %}{{ hidden }}{% endfor %}
+        <div class="col-12 col-md-7">{{ choice_form.text }}{% for error in choice_form.text.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        <div class="col-6 col-md-3"><div class="form-check">{{ choice_form.is_correct }}<label class="form-check-label" for="{{ choice_form.is_correct.id_for_label }}">Correct</label></div></div>
+        <div class="col-6 col-md-2">{% if choice_form.DELETE %}<div class="form-check">{{ choice_form.DELETE }}<label class="form-check-label" for="{{ choice_form.DELETE.id_for_label }}">Delete</label></div>{% endif %}</div>
+      </div>
+      {% endfor %}
+      {% endif %}
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-primary btn-lg">{{ submit_label }}</button>
+        <a href="{{ back_url }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

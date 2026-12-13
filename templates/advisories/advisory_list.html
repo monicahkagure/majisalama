@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ms_tags %}
+{% block title %}Advisories{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Public advisories</h1>
+  {% if is_reviewer %}<a class="btn btn-outline-primary" href="{% url 'advisories:manage' %}">Manage</a>{% endif %}
+</div>
+{% for advisory in advisories %}
+<div class="alert alert-{{ advisory.severity|severity_color }}">
+  <h2 class="h5">{{ advisory.get_severity_display }}: {{ advisory.title }}</h2>
+  <p class="mb-1">{{ advisory.body|linebreaksbr }}</p>
+  <p class="small mb-0">{% if advisory.county %}{{ advisory.county }} county{% else %}All counties{% endif %} · From {{ advisory.valid_from|date:"j M Y" }}{% if advisory.valid_until %} to {{ advisory.valid_until|date:"j M Y" }}{% endif %}</p>
+</div>
+{% empty %}<p class="text-muted">There are no active advisories right now.</p>{% endfor %}
+{% if past %}
+<h2 class="h5 mt-4">Past advisories</h2>
+<ul class="list-group mb-3">
+  {% for advisory in past %}<li class="list-group-item">{{ advisory.title }} <span class="small text-muted">ended {{ advisory.valid_until|date:"j M Y" }}</span></li>{% endfor %}
+</ul>
+{% endif %}
+<div class="disclaimer-box">{% include "partials/disclaimer.html" %}</div>
+{% endblock %}

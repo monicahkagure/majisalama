@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Demo: content management{% endblock %}
+{% block content %}
+<h1 class="h3">Content management (read-only)</h1>
+<p class="text-muted">Reviewers manage this content with create, edit and delete screens. In demo mode they are hidden.</p>
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5">Categories ({{ categories|length }})</h2>
+      <ul>{% for category in categories %}<li>{{ category.icon }} {{ category.name }}</li>{% endfor %}</ul>
+      <h2 class="h5 mt-3">FAQs ({{ faqs|length }})</h2>
+      <ul>{% for faq in faqs %}<li>{{ faq.question }}</li>{% endfor %}</ul>
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5">Articles ({{ articles|length }})</h2>
+      <ul>{% for article in articles %}<li>{{ article.title }} <span class="badge text-bg-info">{{ article.category.name }}</span></li>{% endfor %}</ul>
+    </div></div>
+  </div>
+  <div class="col-12">
+    <div class="card"><div class="card-body">
+      <h2 class="h5">Quiz questions ({{ questions|length }})</h2>
+      <ul class="mb-0">{% for question in questions %}<li>{{ question.text }}</li>{% endfor %}</ul>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

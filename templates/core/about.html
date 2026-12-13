@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 article-body">
+    <h1>About MajiSalama</h1>
+    <p>MajiSalama is a public health technology project that promotes safe drinking water practices through community awareness and digital reporting.</p>
+    <h2 class="h4">What you can do here</h2>
+    <ul>
+      <li>Learn how to treat water by boiling, chlorination, solar disinfection and filtering.</li>
+      <li>Learn how to store water safely and prevent cholera, typhoid, dysentery and diarrhoea.</li>
+      <li>Report a water source you think may be unsafe, with or without an account.</li>
+      <li>Track your report with the tracking code you receive.</li>
+    </ul>
+    <h2 class="h4">How reports are used</h2>
+    <p>Reports are documented and reviewed by health officers for possible follow-up. Public pages only show the source type, ward-level location, status and verified date. They never show who reported.</p>
+    <div class="disclaimer-box">{% include "partials/disclaimer.html" %}</div>
+  </div>
+</div>
+{% endblock %}

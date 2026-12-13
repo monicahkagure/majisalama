@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}FAQs{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Frequently asked questions</h1>
+  {% if is_reviewer %}<a class="btn btn-primary" href="{% url 'education:faq_create' %}">New FAQ</a>{% endif %}
+</div>
+<div class="accordion mb-4" id="faqs">
+  {% for faq in faqs %}
+  <div class="accordion-item">
+    <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ faq.pk }}">{{ faq.question }}{% if not faq.is_published %} <span class="badge text-bg-secondary ms-2">Draft</span>{% endif %}</button></h2>
+    <div id="faq{{ faq.pk }}" class="accordion-collapse collapse" data-bs-parent="#faqs">
+      <div class="accordion-body">
+        {{ faq.answer }}
+        {% if is_reviewer %}<div class="mt-2 d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'education:faq_edit' faq.pk %}">Edit</a><a class="btn btn-sm btn-outline-danger" href="{% url 'education:faq_delete' faq.pk %}">Delete</a></div>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}<p class="text-muted">No FAQs yet.</p>{% endfor %}
+</div>
+<div class="disclaimer-box">{% include "partials/disclaimer.html" %}</div>
+{% endblock %}

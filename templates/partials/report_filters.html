@@ -1,0 +1,68 @@
+<form method="get" action="" class="card card-body mb-3">
+  <div class="row g-2">
+    <div class="col-12 col-md-4">
+      <label class="form-label small" for="f-q">Search</label>
+      <input id="f-q" class="form-control" type="search" name="q" value="{{ request.GET.q }}" placeholder="Code, place or description">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="f-status">Status</label>
+      <select id="f-status" name="status" class="form-select">
+        <option value="">All</option>
+        {% for key, label in status_choices %}<option value="{{ key }}" {% if request.GET.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="f-priority">Priority</label>
+      <select id="f-priority" name="priority" class="form-select">
+        <option value="">All</option>
+        {% for key, label in priority_choices %}<option value="{{ key }}" {% if request.GET.priority == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="f-county">County</label>
+      <select id="f-county" name="county" class="form-select">
+        <option value="">All</option>
+        {% for name in counties %}<option value="{{ name }}" {% if request.GET.county == name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="f-source">Source</label>
+      <select id="f-source" name="source_type" class="form-select">
+        <option value="">All</option>
+        {% for key, label in source_choices %}<option value="{{ key }}" {% if request.GET.source_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="f-illness">Illness</label>
+      <select id="f-illness" name="illness" class="form-select">
+        <option value="">Any</option>
+        <option value="yes" {% if request.GET.illness == "yes" %}selected{% endif %}>Reported</option>
+        <option value="no" {% if request.GET.illness == "no" %}selected{% endif %}>Not reported</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="f-from">From</label>
+      <input id="f-from" class="form-control" type="date" name="date_from" value="{{ request.GET.date_from }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="f-to">To</label>
+      <input id="f-to" class="form-control" type="date" name="date_to" value="{{ request.GET.date_to }}">
+    </div>
+    <div class="col-12 col-md-4 d-flex align-items-end gap-3 flex-wrap">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="attention" value="1" id="f-attn" {% if request.GET.attention == "1" %}checked{% endif %}>
+        <label class="form-check-label small" for="f-attn">Needs attention</label>
+      </div>
+      {% if not demo %}
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="real" value="1" id="f-real" {% if request.GET.real == "1" %}checked{% endif %}>
+        <label class="form-check-label small" for="f-real">Hide sample data</label>
+      </div>
+      {% endif %}
+    </div>
+    <div class="col-12 col-md-2 d-flex align-items-end gap-2">
+      <button class="btn btn-primary flex-grow-1" type="submit">Filter</button>
+      <a class="btn btn-outline-secondary" href="?">Reset</a>
+    </div>
+  </div>
+</form>

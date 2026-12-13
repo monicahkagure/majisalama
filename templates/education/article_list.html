@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Guides{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{% if current_category %}{{ current_category.name }}{% else %}All guides{% endif %}</h1>
+  {% if is_reviewer %}<a class="btn btn-primary" href="{% url 'education:article_create' %}">New article</a>{% endif %}
+</div>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-12 col-md-6"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search guides" aria-label="Search"></div>
+  <div class="col-8 col-md-4">
+    <select class="form-select" name="category" aria-label="Category">
+      <option value="">All categories</option>
+      {% for category in categories %}<option value="{{ category.slug }}" {% if current_category and current_category.pk == category.pk %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-4 col-md-2"><button class="btn btn-primary w-100" type="submit">Search</button></div>
+</form>
+<div class="row g-3">
+  {% for article in page_obj %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      {% if article.image %}<img src="{{ article.image.url }}" class="card-img-top" alt="" loading="lazy">{% endif %}
+      <div class="card-body">
+        <span class="badge text-bg-info mb-2">{{ article.category.name }}</span>
+        {% if not article.is_published %}<span class="badge text-bg-secondary mb-2">Draft</span>{% endif %}
+        <h2 class="h5"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h2>
+        <p class="small text-muted">{{ article.summary }}</p>
+        <span class="small text-muted">{{ article.reading_minutes }} min read</span>
+        {% if is_reviewer %}<div class="mt-2 d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'education:article_edit' article.slug %}">Edit</a><a class="btn btn-sm btn-outline-danger" href="{% url 'education:article_delete' article.slug %}">Delete</a></div>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}<p class="text-muted">No guides match your search.</p>{% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+<div class="disclaimer-box mt-4">{% include "partials/disclaimer.html" %}</div>
+{% endblock %}

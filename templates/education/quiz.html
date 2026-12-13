@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Awareness quiz{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1 class="h3">Water safety awareness quiz</h1>
+    {% if questions %}
+    <p class="text-muted">Answer the questions below, then submit to see your score and an explanation for each answer. <span id="quiz-progress" class="ms-2 badge text-bg-light"></span></p>
+    <form id="quiz-form" method="post" action="{% url 'education:quiz_result' %}">
+      {% csrf_token %}
+      {% for question in questions %}
+      <fieldset class="card card-body mb-3" data-question>
+        <legend class="h6 mb-2">{{ forloop.counter }}. {{ question.text }}</legend>
+        {% for choice in question.choice_list %}
+        <div class="form-check quiz-choice py-2">
+          <input class="form-check-input" type="radio" name="q{{ question.id }}" id="c{{ choice.id }}" value="{{ choice.id }}">
+          <label class="form-check-label d-block" for="c{{ choice.id }}">{{ choice.text }}</label>
+        </div>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+      <button class="btn btn-primary btn-lg" type="submit">See my score</button>
+    </form>
+    {% else %}
+    <div class="alert alert-info">The quiz has no questions yet. Please check back soon.</div>
+    {% endif %}
+    {% if is_reviewer %}<a class="btn btn-outline-secondary mt-3" href="{% url 'education:question_list' %}">Manage questions</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

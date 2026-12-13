@@ -1,0 +1,13 @@
+<div class="demo-banner">
+  <div class="container d-flex flex-wrap align-items-center gap-2 py-2">
+    <strong>Demo mode: read-only sample data</strong>
+    <span class="small">Names and phone numbers are masked and nothing can be changed.</span>
+    <nav class="ms-lg-auto d-flex flex-wrap gap-2" aria-label="Demo sections">
+      <a class="btn btn-sm btn-dark" href="{% url 'demo:dashboard' %}">Dashboard</a>
+      <a class="btn btn-sm btn-dark" href="{% url 'demo:review_list' %}">Reports</a>
+      <a class="btn btn-sm btn-dark" href="{% url 'demo:advisories' %}">Advisories</a>
+      <a class="btn btn-sm btn-dark" href="{% url 'demo:content' %}">Content</a>
+      <a class="btn btn-sm btn-outline-dark" href="{% url 'core:home' %}">Exit demo</a>
+    </nav>
+  </div>
+</div>

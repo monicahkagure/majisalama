@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Report {{ report.tracking_code }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <a href="{% url 'reports:my_reports' %}">&larr; My reports</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+      <h1 class="h3 mb-0">{{ report.tracking_code }}</h1>
+      {% include "partials/status_badge.html" with status=report.status label=report.get_status_display %}
+    </div>
+    <div class="card my-3"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Source</dt><dd class="col-sm-8">{{ report.get_source_type_display }}</dd>
+        <dt class="col-sm-4">Location</dt><dd class="col-sm-8">{{ report.location_label }}</dd>
+        <dt class="col-sm-4">Date observed</dt><dd class="col-sm-8">{{ report.date_observed|date:"j M Y" }}</dd>
+        <dt class="col-sm-4">Problems</dt><dd class="col-sm-8">{{ report.problems_display|default:"None selected" }}</dd>
+        <dt class="col-sm-4">Illness reported</dt><dd class="col-sm-8">{{ report.illness_reported|yesno:"Yes,No" }}{% if report.affected_count %} (about {{ report.affected_count }} people){% endif %}</dd>
+        <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ report.description|linebreaksbr }}</dd>
+      </dl>
+      {% if report.photo %}<img class="img-fluid rounded mt-2" src="{{ report.photo.url }}" alt="Photo submitted with the report" loading="lazy">{% endif %}
+      {% for photo in photos %}<img class="img-fluid rounded mt-2" src="{{ photo.image.url }}" alt="Extra photo" loading="lazy">{% endfor %}
+    </div></div>
+    {% if report.is_editable_by_owner %}
+    <div class="d-flex gap-2 mb-3"><a class="btn btn-outline-secondary" href="{% url 'reports:edit' report.pk %}">Edit</a><a class="btn btn-outline-danger" href="{% url 'reports:delete' report.pk %}">Delete</a></div>
+    {% endif %}
+    <h2 class="h5">Public updates</h2>
+    {% if updates %}
+    <ul class="timeline">{% for update in updates %}<li><div class="small text-muted">{{ update.created_at|date:"j M Y, H:i" }}</div>{{ update.public_text }}</li>{% endfor %}</ul>
+    {% else %}<p class="text-muted">No public updates yet.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

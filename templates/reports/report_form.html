@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{% if editing %}Edit report{% else %}Report a water source{% endif %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1 class="h3">{% if editing %}Edit report {{ report.tracking_code }}{% else %}Report a water source{% endif %}</h1>
+    <p class="text-muted">Tell us about a water source that may be unsafe. You do not need an account, and you can report anonymously.</p>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% include "partials/form_field.html" with field=form.website %}
+
+      <section class="card card-body mb-3">
+        <h2 class="h5">1. About the water source</h2>
+        {% include "partials/form_field.html" with field=form.source_type %}
+        {% include "partials/form_field.html" with field=form.county %}
+        {% include "partials/form_field.html" with field=form.sub_county %}
+        {% include "partials/form_field.html" with field=form.ward %}
+        {% include "partials/form_field.html" with field=form.village %}
+        <div class="row g-2">
+          <div class="col-6">{% include "partials/form_field.html" with field=form.latitude %}</div>
+          <div class="col-6">{% include "partials/form_field.html" with field=form.longitude %}</div>
+        </div>
+        <div class="mb-2">
+          <button type="button" id="use-location" class="btn btn-outline-primary">Use my current location</button>
+          <span id="location-status" class="small text-muted ms-2" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="card card-body mb-3">
+        <h2 class="h5">2. What you noticed</h2>
+        {% include "partials/form_field.html" with field=form.description %}
+        {% include "partials/form_field.html" with field=form.observed_problems %}
+        {% include "partials/form_field.html" with field=form.date_observed %}
+        {% include "partials/form_field.html" with field=form.illness_reported %}
+        {% include "partials/form_field.html" with field=form.affected_count %}
+        <p class="small text-muted mb-0">If someone is seriously unwell, please take them to a health facility. Do not wait for a reply to this report.</p>
+      </section>
+
+      <section class="card card-body mb-3">
+        <h2 class="h5">3. Photos (optional)</h2>
+        {% include "partials/form_field.html" with field=form.photo %}
+        {% include "partials/form_field.html" with field=form.extra_photos %}
+        <p class="small text-muted mb-0">JPG, PNG or WEBP, up to 5 MB each.</p>
+      </section>
+
+      <section class="card card-body mb-3">
+        <h2 class="h5">4. About you (optional)</h2>
+        {% include "partials/form_field.html" with field=form.is_anonymous %}
+        {% include "partials/form_field.html" with field=form.reporter_name %}
+        {% include "partials/form_field.html" with field=form.reporter_phone %}
+        {% include "partials/form_field.html" with field=form.reporter_email %}
+        <p class="small text-muted mb-0">Contact details are visible only to reviewers. See our <a href="{% url 'core:privacy' %}">privacy page</a>.</p>
+      </section>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-lg" type="submit">{% if editing %}Save changes{% else %}Submit report{% endif %}</button>
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'core:home' %}">Cancel</a>
+      </div>
+    </form>
+    <div class="disclaimer-box mt-3">{% include "partials/disclaimer.html" %}</div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,634 @@
+<<<FILE: accounts/__init__.py>>>
+<<<END>>>
+<<<FILE: accounts/apps.py>>>
+from django.apps import AppConfig
+
+
+class AccountsConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "accounts"
+<<<END>>>
+<<<FILE: accounts/models.py>>>
+from django.conf import settings
+from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+
+class Profile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    phone = models.CharField(max_length=20, blank=True)
+    county = models.CharField(max_length=60, blank=True)
+    sub_county = models.CharField(max_length=80, blank=True)
+
+    def __str__(self):
+        return f"Profile of {self.user}"
+
+    @property
+    def role(self):
+        from core.utils import is_reviewer
+
+        if self.user.is_superuser:
+            return "Administrator"
+        if is_reviewer(self.user):
+            return "Reviewer"
+        return "Community member"
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def create_profile(sender, instance, created, **kwargs):
+    if created and not kwargs.get("raw"):
+        Profile.objects.get_or_create(user=instance)
+<<<END>>>
+<<<FILE: accounts/forms.py>>>
+from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
+from django.core.exceptions import ValidationError
+
+from core.utils import BootstrapFormMixin, county_names, phone_validator
+
+from .models import Profile
+
+User = get_user_model()
+
+
+def county_choices():
+    return [("", "Select county")] + [(name, name) for name in county_names()]
+
+
+class RegisterForm(BootstrapFormMixin, UserCreationForm):
+    email = forms.EmailField()
+    first_name = forms.CharField(max_length=60, required=False, label="Your name")
+    phone = forms.CharField(max_length=20, required=False, validators=[phone_validator])
+    county = forms.ChoiceField(required=False)
+
+    field_order = ["username", "first_name", "email", "phone", "county", "password1", "password2"]
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("username", "first_name", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["county"].choices = county_choices()
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError("An account with this email already exists.")
+        return email
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data["email"]
+        user.first_name = self.cleaned_data.get("first_name", "")
+        if commit:
+            user.save()
+            profile, _ = Profile.objects.get_or_create(user=user)
+            profile.phone = self.cleaned_data.get("phone", "")
+            profile.county = self.cleaned_data.get("county", "")
+            profile.save()
+        return user
+
+
+class LoginForm(BootstrapFormMixin, AuthenticationForm):
+    pass
+
+
+class StyledPasswordChangeForm(BootstrapFormMixin, PasswordChangeForm):
+    pass
+
+
+class UserDetailsForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ("first_name", "email")
+        labels = {"first_name": "Your name"}
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if email and User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("Another account already uses this email.")
+        return email
+
+
+class ProfileForm(BootstrapFormMixin, forms.ModelForm):
+    county = forms.ChoiceField(required=False)
+
+    class Meta:
+        model = Profile
+        fields = ("phone", "county", "sub_county")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["county"].choices = county_choices()
+        self.fields["phone"].validators.append(phone_validator)
+<<<END>>>
+<<<FILE: accounts/views.py>>>
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from .forms import LoginForm, ProfileForm, RegisterForm, StyledPasswordChangeForm, UserDetailsForm
+from .models import Profile
+
+
+def _next_url(request):
+    target = request.POST.get("next") or request.GET.get("next") or ""
+    if target and url_has_allowed_host_and_scheme(
+        target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return target
+    return ""
+
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect("core:home")
+    form = RegisterForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(request, "Welcome to MajiSalama. Your account is ready.")
+        return redirect("core:home")
+    return render(request, "registration/register.html", {"form": form})
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect("core:home")
+    form = LoginForm(request, data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        login(request, form.get_user())
+        messages.success(request, "You are signed in.")
+        return redirect(_next_url(request) or settings.LOGIN_REDIRECT_URL)
+    return render(request, "registration/login.html", {"form": form, "next": _next_url(request)})
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    messages.info(request, "You have been signed out.")
+    return redirect("core:home")
+
+
+@login_required
+def password_change(request):
+    form = StyledPasswordChangeForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        update_session_auth_hash(request, user)
+        messages.success(request, "Your password was changed.")
+        return redirect("accounts:profile")
+    return render(request, "registration/password_change.html", {"form": form})
+
+
+@login_required
+def profile(request):
+    profile_obj, _ = Profile.objects.get_or_create(user=request.user)
+    user_form = UserDetailsForm(request.POST or None, instance=request.user, prefix="user")
+    profile_form = ProfileForm(request.POST or None, instance=profile_obj, prefix="profile")
+    if request.method == "POST" and user_form.is_valid() and profile_form.is_valid():
+        user_form.save()
+        profile_form.save()
+        messages.success(request, "Profile saved.")
+        return redirect("accounts:profile")
+    return render(
+        request,
+        "registration/profile.html",
+        {"user_form": user_form, "profile_form": profile_form, "profile": profile_obj},
+    )
+<<<END>>>
+<<<FILE: accounts/urls.py>>>
+from django.urls import path
+
+from . import views
+
+app_name = "accounts"
+
+urlpatterns = [
+    path("register/", views.register, name="register"),
+    path("login/", views.login_view, name="login"),
+    path("logout/", views.logout_view, name="logout"),
+    path("password/", views.password_change, name="password_change"),
+    path("profile/", views.profile, name="profile"),
+]
+<<<END>>>
+<<<FILE: core/__init__.py>>>
+<<<END>>>
+<<<FILE: core/apps.py>>>
+from django.apps import AppConfig
+
+
+class CoreConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "core"
+
+    def ready(self):
+        from django.db.models.signals import post_migrate
+
+        from .sample_data import post_migrate_handler
+
+        post_migrate.connect(post_migrate_handler, dispatch_uid="majisalama_sample_data")
+<<<END>>>
+<<<FILE: core/models.py>>>
+from django.db import models
+
+
+class ContactMessage(models.Model):
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    subject = models.CharField(max_length=160)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_read = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.subject} - {self.name}"
+<<<END>>>
+<<<FILE: core/forms.py>>>
+from django import forms
+
+from .models import ContactMessage
+from .utils import BootstrapFormMixin
+
+
+class ContactForm(BootstrapFormMixin, forms.ModelForm):
+    website = forms.CharField(
+        required=False,
+        label="Leave this field empty",
+        widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}),
+    )
+
+    class Meta:
+        model = ContactMessage
+        fields = ("name", "email", "subject", "message")
+        widgets = {"message": forms.Textarea(attrs={"rows": 5})}
+
+    def clean_message(self):
+        message = self.cleaned_data["message"].strip()
+        if len(message) < 10:
+            raise forms.ValidationError("Please write a little more so we can help.")
+        return message
+<<<END>>>
+<<<FILE: core/middleware.py>>>
+from django.conf import settings
+from django.contrib import messages
+from django.shortcuts import redirect
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+class DemoReadOnlyMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if settings.DEMO_MODE and request.path.startswith("/demo/") and request.method not in SAFE_METHODS:
+            messages.info(request, "Demo mode is read-only. No changes were made.")
+            return redirect(request.path)
+        return self.get_response(request)
+<<<END>>>
+<<<FILE: core/context_processors.py>>>
+from django.conf import settings
+
+from .utils import is_reviewer
+
+
+def site_context(request):
+    return {
+        "demo_mode": settings.DEMO_MODE,
+        "in_demo": settings.DEMO_MODE and request.path.startswith("/demo/"),
+        "is_reviewer": is_reviewer(request.user),
+    }
+<<<END>>>
+<<<FILE: core/utils.py>>>
+import json
+import secrets
+from functools import lru_cache, wraps
+
+from django import forms
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.views import redirect_to_login
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
+from django.core.paginator import Paginator
+from django.core.validators import RegexValidator
+from django.db.models import Q
+from django.shortcuts import redirect, render
+from django.utils.text import slugify
+from PIL import Image
+
+CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+phone_validator = RegexValidator(r"^\+?[0-9 ]{9,15}$", "Enter a valid phone number.")
+
+
+class BootstrapFormMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            widget = field.widget
+            if isinstance(widget, (forms.CheckboxInput, forms.CheckboxSelectMultiple, forms.RadioSelect)):
+                css = "form-check-input"
+            elif isinstance(widget, forms.Select):
+                css = "form-select"
+            else:
+                css = "form-control"
+            widget.attrs["class"] = (widget.attrs.get("class", "") + " " + css).strip()
+
+
+def is_reviewer(user):
+    if not user.is_authenticated:
+        return False
+    cached = getattr(user, "_ms_is_reviewer", None)
+    if cached is None:
+        cached = user.is_superuser or user.groups.filter(name=settings.REVIEWER_GROUP_NAME).exists()
+        user._ms_is_reviewer = cached
+    return cached
+
+
+def reviewer_required(view):
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if not is_reviewer(request.user):
+            messages.error(request, "You need reviewer access to open that page.")
+            return redirect("core:home")
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+def reviewer_users():
+    User = get_user_model()
+    return (
+        User.objects.filter(is_active=True)
+        .filter(Q(is_superuser=True) | Q(groups__name=settings.REVIEWER_GROUP_NAME))
+        .distinct()
+        .order_by("username")
+    )
+
+
+def paginate(request, queryset, per_page=12):
+    return Paginator(queryset, per_page).get_page(request.GET.get("page"))
+
+
+def _throttle_keys(request, scope):
+    if not request.session.session_key:
+        request.session.save()
+    return [
+        f"throttle:{scope}:ip:{request.META.get('REMOTE_ADDR', 'unknown')}",
+        f"throttle:{scope}:sid:{request.session.session_key}",
+    ]
+
+
+def is_throttled(request, scope, limit=None):
+    limit = limit or settings.THROTTLE_LIMIT
+    return any(cache.get(key, 0) >= limit for key in _throttle_keys(request, scope))
+
+
+def register_hit(request, scope, window=None):
+    window = window or settings.THROTTLE_WINDOW_SECONDS
+    for key in _throttle_keys(request, scope):
+        cache.add(key, 0, window)
+        try:
+            cache.incr(key)
+        except ValueError:
+            cache.set(key, 1, window)
+
+
+def generate_tracking_code(exists):
+    while True:
+        code = "MS-" + "".join(secrets.choice(CODE_ALPHABET) for _ in range(6))
+        if not exists(code):
+            return code
+
+
+def unique_slug(model, text, instance=None):
+    base = slugify(text)[:50] or "item"
+    slug, number = base, 2
+    queryset = model.objects.all()
+    if instance is not None and instance.pk:
+        queryset = queryset.exclude(pk=instance.pk)
+    while queryset.filter(slug=slug).exists():
+        slug = f"{base}-{number}"
+        number += 1
+    return slug
+
+
+def validate_image_file(file):
+    name = getattr(file, "name", "") or ""
+    extension = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if extension not in settings.ALLOWED_IMAGE_EXTENSIONS:
+        raise ValidationError("Upload a JPG, PNG or WEBP image.")
+    if file.size > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
+        raise ValidationError(f"Images must be smaller than {settings.MAX_UPLOAD_SIZE_MB} MB.")
+    try:
+        Image.open(file).verify()
+    except Exception:
+        raise ValidationError("This file is not a valid image.")
+    file.seek(0)
+
+
+@lru_cache(maxsize=1)
+def load_locations():
+    path = settings.BASE_DIR / "static" / "data" / "kenya_locations.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def county_names():
+    return [county["name"] for county in load_locations()["counties"]]
+
+
+def county_centroid(name):
+    for county in load_locations()["counties"]:
+        if county["name"] == name:
+            return county["lat"], county["lng"]
+    return None
+
+
+def mask_name(name):
+    return " ".join(part[0] + "***" for part in (name or "").split())
+
+
+def mask_phone(phone):
+    phone = (phone or "").strip()
+    return f"{phone[:4]} *** {phone[-2:]}" if len(phone) >= 7 else ("***" if phone else "")
+
+
+def csv_safe(value):
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+def send_tracking_email(email, report):
+    if not email:
+        return
+    body = (
+        "Thank you for reporting a water source to MajiSalama.\n\n"
+        f"Your tracking code is: {report.tracking_code}\n\n"
+        "Keep this code. Open the Track a report page on the MajiSalama site and enter it "
+        "to see the status and any public updates.\n\n"
+        "This is general guidance only. If anyone has symptoms, please seek care at a health facility."
+    )
+    send_mail("Your MajiSalama tracking code", body, settings.DEFAULT_FROM_EMAIL, [email], fail_silently=True)
+
+
+def notify_reviewers(report):
+    recipients = list(settings.REVIEWER_NOTIFY_EMAILS) or list(
+        reviewer_users().exclude(email="").values_list("email", flat=True)
+    )
+    if not recipients:
+        return
+    body = (
+        f"A high-priority water source report needs attention.\n\n"
+        f"Tracking code: {report.tracking_code}\n"
+        f"Source: {report.get_source_type_display()}\n"
+        f"Location: {report.ward}, {report.sub_county}, {report.county}\n"
+        f"Illness reported: {'Yes' if report.illness_reported else 'No'}\n\n"
+        "Sign in and open the reviewer dashboard to follow up."
+    )
+    send_mail(
+        f"High-priority water report {report.tracking_code}",
+        body,
+        settings.DEFAULT_FROM_EMAIL,
+        recipients,
+        fail_silently=True,
+    )
+
+
+def form_page(request, form, title, back_url, formset=None, submit_label="Save"):
+    return render(
+        request,
+        "partials/crud_form.html",
+        {"form": form, "formset": formset, "title": title, "back_url": back_url, "submit_label": submit_label},
+    )
+
+
+def confirm_delete(request, obj, title, back_url):
+    if request.method == "POST":
+        obj.delete()
+        messages.success(request, f"{title} deleted.")
+        return redirect(back_url)
+    return render(
+        request,
+        "partials/confirm_delete.html",
+        {"object_label": str(obj), "title": title, "cancel_url": back_url},
+    )
+<<<END>>>
+<<<FILE: core/templatetags/__init__.py>>>
+<<<END>>>
+<<<FILE: core/templatetags/ms_tags.py>>>
+import re
+
+from django import template
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
+
+from core.utils import mask_name as _mask_name
+from core.utils import mask_phone as _mask_phone
+
+register = template.Library()
+
+STATUS_COLORS = {
+    "submitted": "secondary",
+    "under_review": "warning",
+    "verified": "danger",
+    "action_taken": "success",
+    "closed": "dark",
+    "rejected": "secondary",
+}
+PRIORITY_COLORS = {"low": "success", "medium": "warning", "high": "danger"}
+SEVERITY_COLORS = {"info": "info", "warning": "warning", "urgent": "danger"}
+
+
+@register.filter
+def status_color(value):
+    return STATUS_COLORS.get(value, "secondary")
+
+
+@register.filter
+def priority_color(value):
+    return PRIORITY_COLORS.get(value, "secondary")
+
+
+@register.filter
+def severity_color(value):
+    return SEVERITY_COLORS.get(value, "info")
+
+
+@register.filter
+def mask_name(value):
+    return _mask_name(value)
+
+
+@register.filter
+def mask_phone(value):
+    return _mask_phone(value)
+
+
+@register.filter
+def widget_name(field):
+    return field.field.widget.__class__.__name__
+
+
+@register.simple_tag(takes_context=True)
+def url_replace(context, **kwargs):
+    query = context["request"].GET.copy()
+    for key, value in kwargs.items():
+        query[key] = value
+    return query.urlencode()
+
+
+@register.filter
+def render_body(text):
+    out, paragraph, items = [], [], []
+    kind = None
+
+    def flush():
+        nonlocal kind
+        if paragraph:
+            out.append(f"<p>{escape(' '.join(paragraph))}</p>")
+            paragraph.clear()
+        if items:
+            tag = "ol" if kind == "ol" else "ul"
+            out.append(f"<{tag}>" + "".join(f"<li>{escape(item)}</li>" for item in items) + f"</{tag}>")
+            items.clear()
+        kind = None
+
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            flush()
+        elif line.startswith("## "):
+            flush()
+            out.append(f'<h2 class="h4 mt-4">{escape(line[3:])}</h2>')
+        elif line.startswith("- "):
+            if kind != "ul":
+                flush()
+                kind = "ul"
+            items.append(line[2:])
+        elif re.match(r"^\d+\.\s", line):
+            if kind != "ol":
+                flush()
+                kind = "ol"
+            items.append(re.sub(r"^\d+\.\s+", "", line))
+        else:
+            if items:
+                flush()
+            paragraph.append(line)
+    flush()
+    return mark_safe("".join(out))
+<<<END>>>

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Water source map{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block extra_js %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>{% endblock %}
+{% block content %}
+<h1 class="h3">Water source map</h1>
+<p class="text-muted">Sources that are under review or verified. Markers show the ward-level area only. Private details are never shown.</p>
+<form id="map-filters" class="row g-2 mb-3">
+  <div class="col-12 col-md-4">
+    <label class="form-label small" for="m-status">Status</label>
+    <select id="m-status" name="status" class="form-select"><option value="">All</option>{% for key, label in status_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+  </div>
+  <div class="col-6 col-md-4">
+    <label class="form-label small" for="m-county">County</label>
+    <select id="m-county" name="county" class="form-select"><option value="">All</option>{% for name in counties %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select>
+  </div>
+  <div class="col-6 col-md-4">
+    <label class="form-label small" for="m-source">Source type</label>
+    <select id="m-source" name="source_type" class="form-select"><option value="">All</option>{% for key, label in source_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+  </div>
+</form>
+<div class="d-flex flex-wrap gap-3 small mb-2">
+  <span><span class="badge" style="background:#f59f00">&nbsp;</span> Under review</span>
+  <span><span class="badge" style="background:#c92a2a">&nbsp;</span> Verified</span>
+  <span><span class="badge" style="background:#2f9e44">&nbsp;</span> Action taken</span>
+  <span id="map-count" class="ms-auto text-muted" aria-live="polite"></span>
+</div>
+<div id="map" data-url="{% url 'reports:map_data' %}" role="region" aria-label="Map of reported water sources"></div>
+<div class="disclaimer-box mt-3">{% include "partials/disclaimer.html" %}</div>
+{% endblock %}

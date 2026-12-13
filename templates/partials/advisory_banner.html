@@ -1,0 +1,9 @@
+{% load ms_tags %}
+{% for advisory in advisories %}
+<div class="alert alert-{{ advisory.severity|severity_color }} alert-dismissible fade show" role="alert" data-advisory-id="{{ advisory.pk }}">
+  <strong>{{ advisory.get_severity_display }}{% if advisory.county %} · {{ advisory.county }}{% endif %}:</strong>
+  {{ advisory.title }}
+  <a class="alert-link ms-1" href="{% url 'advisories:list' %}">Read more</a>
+  <button type="button" class="btn-close" data-bs-dismiss="alert" data-dismiss-advisory aria-label="Dismiss advisory"></button>
+</div>
+{% endfor %}

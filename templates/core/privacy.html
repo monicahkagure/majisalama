@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Privacy{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 article-body">
+    <h1>Privacy</h1>
+    <h2 class="h4">What we collect</h2>
+    <ul>
+      <li><strong>Reports:</strong> source type, location (county, sub-county, ward, landmark, optional coordinates), description, observed problems, whether illness was reported, date, and optional photos.</li>
+      <li><strong>Optional contact details:</strong> name, phone and email, only if you choose to give them and do not tick the anonymous option.</li>
+      <li><strong>Accounts:</strong> username, email, optional phone and county.</li>
+      <li><strong>Contact messages:</strong> the name, email and message you send us.</li>
+    </ul>
+    <h2 class="h4">How we use it</h2>
+    <ul>
+      <li>To review reports and follow up on possible unsafe water sources.</li>
+      <li>To send your tracking code by email if you provide an email address.</li>
+      <li>To produce anonymised totals, charts and a public map.</li>
+    </ul>
+    <h2 class="h4">Who can see it</h2>
+    <ul>
+      <li>Reporter names, phone numbers and emails are visible only to reviewers and administrators.</li>
+      <li>If you report anonymously, your contact details are not stored.</li>
+      <li>Public pages show only the source type, ward-level area, status and verified date.</li>
+      <li>You can see and edit your own reports while they are still in Submitted status if you have an account.</li>
+    </ul>
+    <h2 class="h4">Protection</h2>
+    <p>Forms are protected against forgery and abuse, uploads are checked for type and size, and repeated failed logins are blocked.</p>
+    <p>Questions? <a href="{% url 'core:contact' %}">Contact us</a>.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Report received{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6 text-center">
+    <div class="card"><div class="card-body py-4">
+      <h1 class="h3">Thank you. Your report was received.</h1>
+      <p class="text-muted">Keep this tracking code to follow your report.</p>
+      <div class="tracking-code my-3" id="tracking-code">{{ report.tracking_code }}</div>
+      <button type="button" class="btn btn-teal btn-lg mb-3" data-copy="#tracking-code">Copy code</button>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a class="btn btn-primary" href="{% url 'reports:track' %}?code={{ report.tracking_code }}">Track this report</a>
+        <a class="btn btn-outline-secondary" href="{% url 'core:home' %}">Back to home</a>
+      </div>
+    </div></div>
+    <div class="disclaimer-box mt-3 text-start">{% include "partials/disclaimer.html" %}</div>
+  </div>
+</div>
+{% endblock %}

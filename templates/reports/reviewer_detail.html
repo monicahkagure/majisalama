@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load ms_tags %}
+{% block title %}Report {{ report.tracking_code }}{% endblock %}
+{% block content %}
+<a href="{% if demo %}{% url 'demo:review_list' %}{% else %}{% url 'reports:review_list' %}{% endif %}">&larr; All reports</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 mb-3">
+  <h1 class="h3 mb-0">{{ report.tracking_code }}</h1>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    {% include "partials/status_badge.html" with status=report.status label=report.get_status_display %}
+    <span class="badge text-bg-{{ report.priority|priority_color }}">{{ report.get_priority_display }} priority</span>
+    {% if report.needs_attention %}<span class="badge text-bg-warning">Illness reported, unreviewed over 3 days</span>{% endif %}
+    {% if not demo %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:edit' report.pk %}">Edit</a><a class="btn btn-sm btn-outline-danger" href="{% url 'reports:delete' report.pk %}">Delete</a>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h5">Report</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Source</dt><dd class="col-sm-8">{{ report.get_source_type_display }}</dd>
+        <dt class="col-sm-4">Location</dt><dd class="col-sm-8">{{ report.location_label }}</dd>
+        {% if report.latitude is not None %}<dt class="col-sm-4">Coordinates</dt><dd class="col-sm-8">{{ report.latitude }}, {{ report.longitude }}</dd>{% endif %}
+        <dt class="col-sm-4">Date observed</dt><dd class="col-sm-8">{{ report.date_observed|date:"j M Y" }}</dd>
+        <dt class="col-sm-4">Received</dt><dd class="col-sm-8">{{ report.created_at|date:"j M Y, H:i" }}</dd>
+        <dt class="col-sm-4">Problems</dt><dd class="col-sm-8">{{ report.problems_display|default:"None selected" }}</dd>
+        <dt class="col-sm-4">Illness</dt><dd class="col-sm-8">{{ report.illness_reported|yesno:"Yes,No" }}{% if report.affected_count %} (about {{ report.affected_count }} people){% endif %}</dd>
+        <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ report.description|linebreaksbr }}</dd>
+      </dl>
+      {% if report.photo %}<img class="img-fluid rounded mt-2" src="{{ report.photo.url }}" alt="Report photo" loading="lazy">{% endif %}
+      {% for photo in photos %}<img class="img-fluid rounded mt-2" src="{{ photo.image.url }}" alt="Extra photo" loading="lazy">{% endfor %}
+    </div></div>
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h5">Reporter</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Name</dt><dd class="col-sm-8">{{ contact.name }}</dd>
+        <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ contact.phone|default:"Not given" }}</dd>
+        <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ contact.email|default:"Not given" }}</dd>
+      </dl>
+    </div></div>
+    <div class="card"><div class="card-body">
+      <h2 class="h5">History</h2>
+      <ul class="timeline mb-0">
+        {% for item in timeline %}
+        <li class="{% if item.kind == 'assignment' %}assignment{% elif not item.public %}internal{% endif %}">
+          <div class="small text-muted">{{ item.when|date:"j M Y, H:i" }}{% if item.who %} · {{ item.who }}{% endif %}
+            {% if item.kind == 'update' %}{% if item.public %}<span class="badge text-bg-info">Public</span>{% else %}<span class="badge text-bg-secondary">Internal</span>{% endif %}{% endif %}
+          </div>
+          {{ item.text }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h5">Status and notes</h2>
+      {% if demo %}
+      <p class="text-muted mb-0">Read-only in demo mode. Reviewers can change status and priority, add internal notes and publish public updates here.</p>
+      {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update">
+        {% if update_form.non_field_errors %}<div class="alert alert-danger">{{ update_form.non_field_errors }}</div>{% endif %}
+        {% for field in update_form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+        <button class="btn btn-primary" type="submit">Save update</button>
+      </form>
+      {% endif %}
+    </div></div>
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h5">Follow-up assignments</h2>
+      {% for assignment in assignments %}
+      <div class="border rounded p-2 mb-2">
+        <div class="fw-semibold">{{ assignment.assignee }}</div>
+        <div class="small text-muted">{% if assignment.due_date %}Due {{ assignment.due_date|date:"j M Y" }}{% else %}No due date{% endif %}</div>
+        {% if assignment.outcome %}<div class="small">Outcome: {{ assignment.outcome }}</div>{% endif %}
+        {% if not demo %}
+        <form method="post" action="{% url 'reports:assignment_update' assignment.pk %}" class="mt-2">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-6"><input class="form-control form-control-sm" type="date" name="due_date" value="{{ assignment.due_date|date:'Y-m-d' }}" aria-label="Due date"></div>
+            <div class="col-12"><textarea class="form-control form-control-sm" rows="2" name="outcome" placeholder="Outcome" aria-label="Outcome">{{ assignment.outcome }}</textarea></div>
+          </div>
+          <button class="btn btn-sm btn-outline-primary mt-2" type="submit">Update</button>
+        </form>
+        {% endif %}
+      </div>
+      {% empty %}<p class="text-muted small">No assignments yet.</p>{% endfor %}
+      {% if not demo %}
+      <hr>
+      <h3 class="h6">Assign follow-up</h3>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="assign">
+        {% if assign_form.non_field_errors %}<div class="alert alert-danger">{{ assign_form.non_field_errors }}</div>{% endif %}
+        {% for field in assign_form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+        <button class="btn btn-teal" type="submit">Assign</button>
+      </form>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Public statistics{% endblock %}
+{% block extra_js %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<h1 class="h3">Public statistics</h1>
+<p class="text-muted">Anonymised totals from submitted reports. No personal details are shown.</p>
+<div class="row g-3 mb-4 text-center">
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ totals.total }}</div><div class="small text-muted">Reports</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ totals.verified }}</div><div class="small text-muted">Verified</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ totals.action_taken }}</div><div class="small text-muted">Action taken</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ totals.counties }}</div><div class="small text-muted">Counties</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-6"><div class="card"><div class="card-body"><h2 class="h6">Reports by status</h2><div class="chart-box"><canvas data-chart="status" data-type="doughnut"></canvas></div></div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-body"><h2 class="h6">Reports by source type</h2><div class="chart-box"><canvas data-chart="source" data-type="doughnut"></canvas></div></div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-body"><h2 class="h6">Reports by county</h2><div class="chart-box"><canvas data-chart="county" data-horizontal="1"></canvas></div></div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-body"><h2 class="h6">Most reported problems</h2><div class="chart-box"><canvas data-chart="problems" data-horizontal="1"></canvas></div></div></div></div>
+  <div class="col-12"><div class="card"><div class="card-body"><h2 class="h6">Reports over the last 12 weeks</h2><div class="chart-box"><canvas data-chart="timeline" data-type="line"></canvas></div></div></div></div>
+</div>
+{{ chart_data|json_script:"chart-data" }}
+<p class="small text-muted mt-3">Reports with illness mentioned: {{ totals.illness }}. These figures include sample data in demo installations.</p>
+<div class="disclaimer-box mt-3">{% include "partials/disclaimer.html" %}</div>
+{% endblock %}

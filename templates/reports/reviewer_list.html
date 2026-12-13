@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ms_tags %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Reports <span class="badge text-bg-light">{{ result_count }}</span></h1>
+  {% if not demo %}
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'reports:dashboard' %}">Dashboard</a>
+    <a class="btn btn-outline-primary" href="{% url 'reports:export_csv' %}?{{ request.GET.urlencode }}">Export CSV</a>
+  </div>
+  {% endif %}
+</div>
+{% include "partials/report_filters.html" %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white">
+    <thead><tr><th>Code</th><th>Date</th><th>Source</th><th>Location</th><th>Status</th><th>Priority</th><th>Illness</th></tr></thead>
+    <tbody>
+      {% for report in page_obj %}
+      <tr class="{% if report.needs_attention %}row-attention{% endif %}">
+        <td><a class="fw-semibold" href="{% if demo %}{% url 'demo:review_detail' report.pk %}{% else %}{% url 'reports:review_detail' report.pk %}{% endif %}">{{ report.tracking_code }}</a>{% if report.is_sample and not demo %} <span class="badge text-bg-light">sample</span>{% endif %}</td>
+        <td>{{ report.created_at|date:"j M Y" }}</td>
+        <td>{{ report.get_source_type_display }}</td>
+        <td>{{ report.ward }}{% if report.ward %}, {% endif %}{{ report.county }}</td>
+        <td>{% include "partials/status_badge.html" with status=report.status label=report.get_status_display %}</td>
+        <td><span class="badge text-bg-{{ report.priority|priority_color }}">{{ report.get_priority_display }}</span></td>
+        <td>{% if report.illness_reported %}<span class="badge text-bg-danger">Yes</span>{% if report.needs_attention %} <span class="badge text-bg-warning">Over 3 days</span>{% endif %}{% else %}No{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No reports match these filters.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

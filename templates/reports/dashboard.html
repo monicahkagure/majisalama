@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block extra_js %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Reviewer dashboard</h1>
+  <div class="d-flex gap-2">
+    {% if demo %}
+    <a class="btn btn-outline-primary" href="{% url 'demo:review_list' %}">View reports</a>
+    {% else %}
+    <a class="btn btn-outline-primary" href="{% url 'reports:review_list' %}">View reports</a>
+    <a class="btn btn-outline-primary" href="{% url 'reports:export_csv' %}">Export CSV</a>
+    <a class="btn btn-outline-secondary" href="?real=1">Hide sample data</a>
+    {% endif %}
+  </div>
+</div>
+<div class="row g-3 mb-4 text-center">
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ cards.total }}</div><div class="small text-muted">Total</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ cards.new }}</div><div class="small text-muted">New</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ cards.under_review }}</div><div class="small text-muted">Under review</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ cards.verified }}</div><div class="small text-muted">Verified</div></div></div></div>
+  <div class="col-12 col-md"><div class="card stat-card"><div class="card-body"><div class="display-6">{{ cards.closed }}</div><div class="small text-muted">Closed</div></div></div></div>
+</div>
+{% if stale_count %}<div class="alert alert-warning">{{ stale_count }} report{{ stale_count|pluralize }} with illness reported ha{{ stale_count|pluralize:"s,ve" }} been unreviewed for more than 3 days.</div>{% endif %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6"><div class="card"><div class="card-body"><h2 class="h6">Reports by status</h2><div class="chart-box"><canvas data-chart="status" data-type="doughnut"></canvas></div></div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-body"><h2 class="h6">Reports by source type</h2><div class="chart-box"><canvas data-chart="source" data-type="doughnut"></canvas></div></div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-body"><h2 class="h6">Reports by county</h2><div class="chart-box"><canvas data-chart="county" data-horizontal="1"></canvas></div></div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-body"><h2 class="h6">Reports over time (weekly)</h2><div class="chart-box"><canvas data-chart="timeline" data-type="line"></canvas></div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6">Top affected areas</h2>
+      <ol class="mb-0">{% for area in top_areas %}<li>{{ area.ward }}, {{ area.county }} <span class="badge text-bg-light">{{ area.total }}</span></li>{% empty %}<li class="text-muted list-unstyled">No data yet.</li>{% endfor %}</ol>
+      <p class="small text-muted mt-2 mb-0">Reports mentioning illness: {{ illness_count }}</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6">Needs attention</h2>
+      <ul class="list-unstyled mb-0">
+        {% for report in stale_reports %}<li><a href="{% if demo %}{% url 'demo:review_detail' report.pk %}{% else %}{% url 'reports:review_detail' report.pk %}{% endif %}">{{ report.tracking_code }}</a> · {{ report.county }} · {{ report.created_at|date:"j M" }}</li>{% empty %}<li class="text-muted">Nothing overdue.</li>{% endfor %}
+      </ul>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6">Latest reports</h2>
+      <ul class="list-unstyled mb-0">
+        {% for report in recent %}<li><a href="{% if demo %}{% url 'demo:review_detail' report.pk %}{% else %}{% url 'reports:review_detail' report.pk %}{% endif %}">{{ report.tracking_code }}</a> · {{ report.get_status_display }}</li>{% empty %}<li class="text-muted">No reports yet.</li>{% endfor %}
+      </ul>
+    </div></div>
+  </div>
+</div>
+{{ chart_data|json_script:"chart-data" }}
+{% endblock %}

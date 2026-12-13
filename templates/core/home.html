@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Safe drinking water for every community{% endblock %}
+{% block content %}
+{% include "partials/advisory_banner.html" %}
+<section class="hero mb-4">
+  <h1 class="display-6 fw-bold">Safe water starts with the community</h1>
+  <p class="lead">Learn how to treat and store drinking water, test yourself with the awareness quiz, and report a water source that may be unsafe. Reports are documented and reviewed for possible follow-up.</p>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-light btn-lg" href="{% url 'reports:create' %}">Report a water source</a>
+    <a class="btn btn-outline-light btn-lg" href="{% url 'education:category_list' %}">Learn about safe water</a>
+    <a class="btn btn-outline-light btn-lg" href="{% url 'reports:track' %}">Track a report</a>
+  </div>
+</section>
+
+{% if demo_mode %}
+<section class="card border-warning mb-4">
+  <div class="card-body d-md-flex align-items-center justify-content-between gap-3">
+    <div>
+      <h2 class="h5 mb-1">See the reviewer experience, no login needed</h2>
+      <p class="mb-0 text-muted">Explore the dashboard, charts, report timelines and content tools using read-only sample data.</p>
+    </div>
+    <a class="btn btn-warning btn-lg mt-3 mt-md-0" href="{% url 'demo:dashboard' %}">Open the demo</a>
+  </div>
+</section>
+{% endif %}
+
+<section class="row g-3 mb-4 text-center">
+  <div class="col-4"><div class="card stat-card h-100"><div class="card-body"><div class="display-6">{{ totals.total }}</div><div class="small text-muted">Reports received</div></div></div></div>
+  <div class="col-4"><div class="card stat-card h-100"><div class="card-body"><div class="display-6">{{ totals.verified }}</div><div class="small text-muted">Verified</div></div></div></div>
+  <div class="col-4"><div class="card stat-card h-100"><div class="card-body"><div class="display-6">{{ totals.counties }}</div><div class="small text-muted">Counties</div></div></div></div>
+</section>
+
+<section class="mb-4">
+  <h2 class="h4">Learn</h2>
+  <div class="row g-3">
+    {% for category in categories %}
+    <div class="col-6 col-lg-3">
+      <a class="card-link" href="{% url 'education:article_list' %}?category={{ category.slug }}">
+        <div class="card h-100"><div class="card-body"><div class="fs-2" aria-hidden="true">{{ category.icon }}</div><h3 class="h6 mt-2 mb-1">{{ category.name }}</h3><p class="small text-muted mb-0">{{ category.description }}</p></div></div>
+      </a>
+    </div>
+    {% empty %}<p class="text-muted">Education content will appear here.</p>{% endfor %}
+  </div>
+</section>
+
+{% if articles %}
+<section class="mb-4">
+  <h2 class="h4">Latest guides</h2>
+  <div class="row g-3">
+    {% for article in articles %}
+    <div class="col-md-4">
+      <a class="card-link" href="{{ article.get_absolute_url }}">
+        <div class="card h-100"><div class="card-body">
+          <span class="badge text-bg-info mb-2">{{ article.category.name }}</span>
+          <h3 class="h6">{{ article.title }}</h3>
+          <p class="small text-muted mb-0">{{ article.summary }}</p>
+        </div></div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="row g-3 mb-4">
+  <div class="col-md-4"><a class="card-link" href="{% url 'education:quiz' %}"><div class="card h-100"><div class="card-body"><h3 class="h5">Awareness quiz</h3><p class="mb-0 text-muted">Five quick questions with explanations.</p></div></div></a></div>
+  <div class="col-md-4"><a class="card-link" href="{% url 'reports:map' %}"><div class="card h-100"><div class="card-body"><h3 class="h5">Public map</h3><p class="mb-0 text-muted">Sources under review or verified, by area.</p></div></div></a></div>
+  <div class="col-md-4"><a class="card-link" href="{% url 'core:statistics' %}"><div class="card h-100"><div class="card-body"><h3 class="h5">Statistics</h3><p class="mb-0 text-muted">Anonymised totals and charts.</p></div></div></a></div>
+</section>
+
+<div class="disclaimer-box">{% include "partials/disclaimer.html" %}</div>
+{% endblock %}

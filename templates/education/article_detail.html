@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load ms_tags %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block meta_description %}{{ article.summary }}{% endblock %}
+{% block content %}
+<article class="row justify-content-center">
+  <div class="col-lg-8">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'education:category_list' %}">Learn</a></li><li class="breadcrumb-item"><a href="{% url 'education:article_list' %}?category={{ article.category.slug }}">{{ article.category.name }}</a></li></ol></nav>
+    {% if not article.is_published %}<div class="alert alert-secondary">This article is a draft and is not visible to the public.</div>{% endif %}
+    <h1 data-lang="en">{{ article.title }}</h1>
+    {% if article.title_sw %}<h1 data-lang="sw" hidden>{{ article.title_sw }}</h1>{% endif %}
+    <p class="lead" data-lang="en">{{ article.summary }}</p>
+    {% if article.summary_sw %}<p class="lead" data-lang="sw" hidden>{{ article.summary_sw }}</p>{% endif %}
+    {% if article.title_sw %}
+    <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Language">
+      <button type="button" class="btn btn-outline-primary active" data-lang-toggle="en">English</button>
+      <button type="button" class="btn btn-outline-primary" data-lang-toggle="sw">Kiswahili</button>
+    </div>
+    {% endif %}
+    <p class="small text-muted">{{ article.reading_minutes }} min read · Updated {{ article.updated_at|date:"j M Y" }}</p>
+    {% if article.image %}<img class="article-image mb-3" src="{{ article.image.url }}" alt="" loading="lazy">{% endif %}
+    <div class="disclaimer-box mb-3">{% include "partials/disclaimer.html" %}</div>
+    <div class="article-body">{{ article.body|render_body }}</div>
+    {% if is_reviewer %}<div class="d-flex gap-2 mt-3"><a class="btn btn-outline-secondary" href="{% url 'education:article_edit' article.slug %}">Edit</a><a class="btn btn-outline-danger" href="{% url 'education:article_delete' article.slug %}">Delete</a></div>{% endif %}
+    {% if related %}
+    <hr>
+    <h2 class="h5">Related guides</h2>
+    <div class="list-group mb-3">
+      {% for item in related %}<a class="list-group-item list-group-item-action" href="{{ item.get_absolute_url }}">{{ item.title }}</a>{% endfor %}
+    </div>
+    {% endif %}
+    <a class="btn btn-teal" href="{% url 'education:quiz' %}">Test your knowledge with the quiz</a>
+  </div>
+</article>
+{% endblock %}

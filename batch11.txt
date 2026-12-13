@@ -1,0 +1,232 @@
+<<<FILE: templates/reports/report_form.html>>>
+{% extends "base.html" %}
+{% block title %}{% if editing %}Edit report{% else %}Report a water source{% endif %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1 class="h3">{% if editing %}Edit report {{ report.tracking_code }}{% else %}Report a water source{% endif %}</h1>
+    <p class="text-muted">Tell us about a water source that may be unsafe. You do not need an account, and you can report anonymously.</p>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% include "partials/form_field.html" with field=form.website %}
+
+      <section class="card card-body mb-3">
+        <h2 class="h5">1. About the water source</h2>
+        {% include "partials/form_field.html" with field=form.source_type %}
+        {% include "partials/form_field.html" with field=form.county %}
+        {% include "partials/form_field.html" with field=form.sub_county %}
+        {% include "partials/form_field.html" with field=form.ward %}
+        {% include "partials/form_field.html" with field=form.village %}
+        <div class="row g-2">
+          <div class="col-6">{% include "partials/form_field.html" with field=form.latitude %}</div>
+          <div class="col-6">{% include "partials/form_field.html" with field=form.longitude %}</div>
+        </div>
+        <div class="mb-2">
+          <button type="button" id="use-location" class="btn btn-outline-primary">Use my current location</button>
+          <span id="location-status" class="small text-muted ms-2" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="card card-body mb-3">
+        <h2 class="h5">2. What you noticed</h2>
+        {% include "partials/form_field.html" with field=form.description %}
+        {% include "partials/form_field.html" with field=form.observed_problems %}
+        {% include "partials/form_field.html" with field=form.date_observed %}
+        {% include "partials/form_field.html" with field=form.illness_reported %}
+        {% include "partials/form_field.html" with field=form.affected_count %}
+        <p class="small text-muted mb-0">If someone is seriously unwell, please take them to a health facility. Do not wait for a reply to this report.</p>
+      </section>
+
+      <section class="card card-body mb-3">
+        <h2 class="h5">3. Photos (optional)</h2>
+        {% include "partials/form_field.html" with field=form.photo %}
+        {% include "partials/form_field.html" with field=form.extra_photos %}
+        <p class="small text-muted mb-0">JPG, PNG or WEBP, up to 5 MB each.</p>
+      </section>
+
+      <section class="card card-body mb-3">
+        <h2 class="h5">4. About you (optional)</h2>
+        {% include "partials/form_field.html" with field=form.is_anonymous %}
+        {% include "partials/form_field.html" with field=form.reporter_name %}
+        {% include "partials/form_field.html" with field=form.reporter_phone %}
+        {% include "partials/form_field.html" with field=form.reporter_email %}
+        <p class="small text-muted mb-0">Contact details are visible only to reviewers. See our <a href="{% url 'core:privacy' %}">privacy page</a>.</p>
+      </section>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-lg" type="submit">{% if editing %}Save changes{% else %}Submit report{% endif %}</button>
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'core:home' %}">Cancel</a>
+      </div>
+    </form>
+    <div class="disclaimer-box mt-3">{% include "partials/disclaimer.html" %}</div>
+  </div>
+</div>
+{% endblock %}
+<<<END>>>
+<<<FILE: templates/reports/report_success.html>>>
+{% extends "base.html" %}
+{% block title %}Report received{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6 text-center">
+    <div class="card"><div class="card-body py-4">
+      <h1 class="h3">Thank you. Your report was received.</h1>
+      <p class="text-muted">Keep this tracking code to follow your report.</p>
+      <div class="tracking-code my-3" id="tracking-code">{{ report.tracking_code }}</div>
+      <button type="button" class="btn btn-teal btn-lg mb-3" data-copy="#tracking-code">Copy code</button>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a class="btn btn-primary" href="{% url 'reports:track' %}?code={{ report.tracking_code }}">Track this report</a>
+        <a class="btn btn-outline-secondary" href="{% url 'core:home' %}">Back to home</a>
+      </div>
+    </div></div>
+    <div class="disclaimer-box mt-3 text-start">{% include "partials/disclaimer.html" %}</div>
+  </div>
+</div>
+{% endblock %}
+<<<END>>>
+<<<FILE: templates/reports/track.html>>>
+{% extends "base.html" %}
+{% block title %}Track a report{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <h1 class="h3">Track a report</h1>
+    <form method="get" class="card card-body mb-3">
+      <label class="form-label" for="code">Tracking code</label>
+      <div class="input-group input-group-lg">
+        <input id="code" class="form-control text-uppercase" name="code" value="{{ code }}" placeholder="MS-XXXXXX" maxlength="12" required>
+        <button class="btn btn-primary" type="submit">Check status</button>
+      </div>
+      {% if hints %}
+      <p class="small text-muted mt-2 mb-0">Try an example:
+        {% for hint in hints %}<a class="badge text-bg-light text-decoration-none" href="?code={{ hint }}">{{ hint }}</a> {% endfor %}
+      </p>
+      {% endif %}
+    </form>
+    {% if searched %}
+      {% if report %}
+      <div class="card mb-3"><div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <h2 class="h5 mb-0">{{ report.tracking_code }}</h2>
+          {% include "partials/status_badge.html" with status=report.status label=report.get_status_display %}
+        </div>
+        <dl class="row mt-3 mb-0 small">
+          <dt class="col-5">Source</dt><dd class="col-7">{{ report.get_source_type_display }}</dd>
+          <dt class="col-5">Area</dt><dd class="col-7">{{ report.public_location }}</dd>
+          <dt class="col-5">Received</dt><dd class="col-7">{{ report.created_at|date:"j M Y" }}</dd>
+          {% if report.verified_at %}<dt class="col-5">Verified</dt><dd class="col-7">{{ report.verified_at|date:"j M Y" }}</dd>{% endif %}
+        </dl>
+      </div></div>
+      <h2 class="h5">Updates</h2>
+      {% if updates %}
+      <ul class="timeline">
+        {% for update in updates %}<li><div class="small text-muted">{{ update.created_at|date:"j M Y, H:i" }}</div>{{ update.public_text }}</li>{% endfor %}
+      </ul>
+      {% else %}<p class="text-muted">No public updates yet. Check again soon.</p>{% endif %}
+      {% else %}
+      <div class="alert alert-warning">No report was found for that code. Check the code and try again.</div>
+      {% endif %}
+    {% endif %}
+    <div class="disclaimer-box mt-3">{% include "partials/disclaimer.html" %}</div>
+  </div>
+</div>
+{% endblock %}
+<<<END>>>
+<<<FILE: templates/reports/my_reports.html>>>
+{% extends "base.html" %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">My reports</h1>
+  <a class="btn btn-primary" href="{% url 'reports:create' %}">New report</a>
+</div>
+<div class="list-group mb-3">
+  {% for report in page_obj %}
+  <div class="list-group-item">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <a class="fw-semibold" href="{% url 'reports:my_report' report.pk %}">{{ report.tracking_code }}</a>
+        <div class="small text-muted">{{ report.get_source_type_display }} · {{ report.location_label }} · {{ report.created_at|date:"j M Y" }}</div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        {% include "partials/status_badge.html" with status=report.status label=report.get_status_display %}
+        {% if report.is_editable_by_owner %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:edit' report.pk %}">Edit</a>
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'reports:delete' report.pk %}">Delete</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}<div class="list-group-item text-muted">You have not submitted any reports while signed in.</div>{% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+<p class="small text-muted">You can edit or delete a report only while it is in Submitted status.</p>
+{% endblock %}
+<<<END>>>
+<<<FILE: templates/reports/report_detail_owner.html>>>
+{% extends "base.html" %}
+{% block title %}Report {{ report.tracking_code }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <a href="{% url 'reports:my_reports' %}">&larr; My reports</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+      <h1 class="h3 mb-0">{{ report.tracking_code }}</h1>
+      {% include "partials/status_badge.html" with status=report.status label=report.get_status_display %}
+    </div>
+    <div class="card my-3"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Source</dt><dd class="col-sm-8">{{ report.get_source_type_display }}</dd>
+        <dt class="col-sm-4">Location</dt><dd class="col-sm-8">{{ report.location_label }}</dd>
+        <dt class="col-sm-4">Date observed</dt><dd class="col-sm-8">{{ report.date_observed|date:"j M Y" }}</dd>
+        <dt class="col-sm-4">Problems</dt><dd class="col-sm-8">{{ report.problems_display|default:"None selected" }}</dd>
+        <dt class="col-sm-4">Illness reported</dt><dd class="col-sm-8">{{ report.illness_reported|yesno:"Yes,No" }}{% if report.affected_count %} (about {{ report.affected_count }} people){% endif %}</dd>
+        <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ report.description|linebreaksbr }}</dd>
+      </dl>
+      {% if report.photo %}<img class="img-fluid rounded mt-2" src="{{ report.photo.url }}" alt="Photo submitted with the report" loading="lazy">{% endif %}
+      {% for photo in photos %}<img class="img-fluid rounded mt-2" src="{{ photo.image.url }}" alt="Extra photo" loading="lazy">{% endfor %}
+    </div></div>
+    {% if report.is_editable_by_owner %}
+    <div class="d-flex gap-2 mb-3"><a class="btn btn-outline-secondary" href="{% url 'reports:edit' report.pk %}">Edit</a><a class="btn btn-outline-danger" href="{% url 'reports:delete' report.pk %}">Delete</a></div>
+    {% endif %}
+    <h2 class="h5">Public updates</h2>
+    {% if updates %}
+    <ul class="timeline">{% for update in updates %}<li><div class="small text-muted">{{ update.created_at|date:"j M Y, H:i" }}</div>{{ update.public_text }}</li>{% endfor %}</ul>
+    {% else %}<p class="text-muted">No public updates yet.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+<<<END>>>
+<<<FILE: templates/reports/map.html>>>
+{% extends "base.html" %}
+{% block title %}Water source map{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block extra_js %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>{% endblock %}
+{% block content %}
+<h1 class="h3">Water source map</h1>
+<p class="text-muted">Sources that are under review or verified. Markers show the ward-level area only. Private details are never shown.</p>
+<form id="map-filters" class="row g-2 mb-3">
+  <div class="col-12 col-md-4">
+    <label class="form-label small" for="m-status">Status</label>
+    <select id="m-status" name="status" class="form-select"><option value="">All</option>{% for key, label in status_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+  </div>
+  <div class="col-6 col-md-4">
+    <label class="form-label small" for="m-county">County</label>
+    <select id="m-county" name="county" class="form-select"><option value="">All</option>{% for name in counties %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select>
+  </div>
+  <div class="col-6 col-md-4">
+    <label class="form-label small" for="m-source">Source type</label>
+    <select id="m-source" name="source_type" class="form-select"><option value="">All</option>{% for key, label in source_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+  </div>
+</form>
+<div class="d-flex flex-wrap gap-3 small mb-2">
+  <span><span class="badge" style="background:#f59f00">&nbsp;</span> Under review</span>
+  <span><span class="badge" style="background:#c92a2a">&nbsp;</span> Verified</span>
+  <span><span class="badge" style="background:#2f9e44">&nbsp;</span> Action taken</span>
+  <span id="map-count" class="ms-auto text-muted" aria-live="polite"></span>
+</div>
+<div id="map" data-url="{% url 'reports:map_data' %}" role="region" aria-label="Map of reported water sources"></div>
+<div class="disclaimer-box mt-3">{% include "partials/disclaimer.html" %}</div>
+{% endblock %}
+<<<END>>>
